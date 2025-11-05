@@ -20,6 +20,7 @@ from livekit.plugins import (
     silero,
 )
 from livekit.plugins.turn_detector.multilingual import MultilingualModel
+from livekit.plugins import google
 
 
 load_dotenv(dotenv_path=".env.local")
@@ -37,7 +38,19 @@ class Assistant(Agent):
             "You should use short and concise responses, and avoiding usage of unpronouncable punctuation. "
             "You were created as a demo to showcase the capabilities of LiveKit's agents framework.",
             stt=deepgram.STT(),
-            llm=openai.LLM(model="gpt-4o-mini"),
+            # llm=openai.LLM(model="gpt-4o-mini"),
+            llm=google.realtime.RealtimeModel(
+                # model="gemini-2.0-flash-exp",
+                # voice="Puck",
+                # temperature=0.8,
+                model="gemini-2.0-flash-exp",
+                temperature=0.8,
+                instructions=(
+                    "You are a multilingual assistant. "
+                    "Automatically detect the user's language (English, Hindi, Kannada, or a mix) "
+                    "and respond in the same language naturally."
+                )
+            ),
             tts=cartesia.TTS(),
             # use LiveKit's transformer-based turn detector
             turn_detection=MultilingualModel(),
@@ -61,13 +74,16 @@ async def entrypoint(ctx: JobContext):
     # Wait for the first participant to connect
     participant = await ctx.wait_for_participant()
     logger.info(f"starting voice assistant for participant {participant.identity}")
+    logger.info(f"starting voice assistant for participant {ctx}")
+
 
     usage_collector = metrics.UsageCollector()
 
     # Log metrics and collect usage data
     def on_metrics_collected(agent_metrics: metrics.AgentMetrics):
-        metrics.log_metrics(agent_metrics)
-        usage_collector.collect(agent_metrics)
+        if not agent_metrics:
+            metrics.log_metrics(agent_metrics)
+            usage_collector.collect(agent_metrics)
 
     session = AgentSession(
         vad=ctx.proc.userdata["vad"],

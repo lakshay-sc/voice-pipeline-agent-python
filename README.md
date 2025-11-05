@@ -24,6 +24,7 @@ Clone the repository and install dependencies to a virtual environment:
 cd voice-pipeline-agent-python
 python3 -m venv venv
 source venv/bin/activate
+brew reinstall python@3.11
 pip install -r requirements.txt
 python3 agent.py download-files
 ```
